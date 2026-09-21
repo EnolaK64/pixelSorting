@@ -1,53 +1,79 @@
 #include "../include/sort.h"
+#define MAX_LENGTH_PATH 100
 
-int main(void) {
-    // Image img = LoadImage("./assets/image.png");
-    Shs shs = initShuffleStructFromImage("./assets/france.png");
-    // Color* colors = LoadImageColors(img);
+int main(int argc, char** argv) {
+    char filePath[MAX_LENGTH_PATH];
+    Shs shs;
+    if (argc == 2) {
+        snprintf(filePath, MAX_LENGTH_PATH, "./assets/%s.png", argv[1]);
+    } else {
+        strcpy(filePath, "france.png");
+    }
+    shs = initShuffleStructFromImage(filePath);
 
+    SetTraceLogLevel(LOG_DEBUG);
+    TraceLog(LOG_DEBUG, "%d", argc);
     SetTargetFPS(60);
 
-    InitWindow(1000, 1000, "raylib example - sorting pixels");
-    // InitWindow(shs.img.width, shs.img.height, "raylib example - sorting pixels");
-    // Texture2D texture = LoadTextureFromImage(img);
+    // Display options
+    displayChoices();
+    printf("Votre choix -> ");
+    int choiceNumber;
+    scanf("%d", &choiceNumber);
+    void* sortFunction = NULL;
+
+    if (choiceNumber) {
+        choiceNumber--;
+        switch (choiceNumber) {
+            case MERGE:
+                sortFunction = merge_sortThread;
+                break;
+            case QUICK:
+                sortFunction = quick_sortThread;
+                break;
+            case BUBBLE:
+                sortFunction = bubbleSortThread;
+                break;
+            case GNOME:
+                sortFunction = gnomeSort;
+                break;
+            case BINARY:
+                sortFunction = binary_insertion_sort;
+                break;
+            default:
+                printf("Incorrect input\n");
+                exit(EXIT_FAILURE);
+        }
+
+    } else {
+        printf("Incorrect input\n");
+        exit(EXIT_FAILURE);
+    }
+
+    InitWindow(shs.img.width, shs.img.height, "raylib example - sorting pixels");
     shuffleColors(&shs);
 
-    // gnState st = genGnState(shs.img.width * shs.img.height, shs.img.width);
-    // fsState st = genFsState(shs.img.width * shs.img.height, shs.img.width * shs.img.height * 50);
-    // qsState st = genState(shs.img.width * shs.img.height, shs.img.width * shs.img.height * 50);
-    // blState st = genBlState(shs.img.width * shs.img.height, shs.img.width * shs.img.height * 20);
-    // size_t step = 0;
-    pid_t pid;
-    pthread_t tread;
-    pthread_create(&tread, NULL, gnomeSort, (void*)&shs);
-    // bubbleSortThread((void*)&shs);
-
+    pthread_t tread = 0;
+    int step = 0;
     while (!WindowShouldClose()) {
-        BeginDrawing();
-        ClearBackground(RAYWHITE);
+        if (step >= 10) {
+            BeginDrawing();
 
-        // if (IsTextureValid(texture) || IsImageValid(img)) {
-        //     DrawRectangle(0, 0, 100, 100, BLACK);
-        // }
-        if (IsKeyReleased(KEY_B)) {
-            printf("salut");
+            int keyPressed = GetKeyPressed();
+            if (keyPressed == KEY_SPACE) {
+                pthread_create(&tread, NULL, sortFunction, (void*)&shs);
+            }
+
+            ClearBackground(RAYWHITE);
+            drawColors(&shs);
+            WaitTime(0.00001);
+            DrawFPS(0, 0);
+            EndDrawing();
+            step = 0;
         }
-        // bubbleSort(&shs, &st);
+        step++;
 
-        // gnomeSort(&shs, &st);
-        // binary_insertion_sort_step(&shs, &st);
-
-        // draw color array
-        // LoadTextureFromImage();
-        // if (step == 1000) {
-        drawColors(&shs);
-        // }
-
-        // step++;
         // DrawTexture(texture, 0, 0, WHITE);
-        DrawFPS(0, 0);
-
-        EndDrawing();
     }
 
     // pthread_join(bubbleTread, NULL);
