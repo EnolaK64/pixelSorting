@@ -132,28 +132,32 @@ void drawColors(Shs* shs) {
 
 // à adapter au shs
 
-void gnomeSort(Shs* shs, gnState* st) {
-    Color* c = shs->colors;
+void* gnomeSort(void* st) {
+    size_t i = 0;
+
+    Shs* shs = (Shs*)st;
+    size_t n = shs->img.width * shs->img.height;
     size_t* pos = shs->positions;
-    size_t step = 0;
+    Color* c = shs->colors;
 
-    while (st->i < st->n && step < st->stepLimit) {
-        if (st->i == 0 || pos[st->i] >= pos[st->i - 1]) {
-            st->i++;
+    while (i < n) {
+        // Si on est au début du tableau ou que les éléments sont dans le bon ordre
+        if (i == 0 || pos[i] >= pos[i - 1]) {
+            i++;
         } else {
-            // Permutation pos
-            size_t tempPos = pos[st->i];
-            pos[st->i] = pos[st->i - 1];
-            pos[st->i - 1] = tempPos;
+            // Échange des positions
+            size_t tempPos = pos[i];
+            pos[i] = pos[i - 1];
+            pos[i - 1] = tempPos;
 
-            // Permutation c
-            Color tempColor = c[st->i];
-            c[st->i] = c[st->i - 1];
-            c[st->i - 1] = tempColor;
+            // Échange des couleurs associées
+            Color tempColor = c[i];
+            c[i] = c[i - 1];
+            c[i - 1] = tempColor;
 
-            st->i--;
+            // On recule d'un cran pour vérifier l'élément permuté
+            i--;
         }
-        step++;
     }
 }
 
@@ -204,72 +208,94 @@ void binary_insertion_sort_step(Shs* shs, fsState* st) {
     }
 }
 
-static void qs_push(qsState* st, size_t low, size_t high) {
-    if (st->stackTop + 1 < QS_MAX_STACK) {
-        st->stack[++st->stackTop] = (QsRange){low, high};
+void* quick_sortThread(void* st) {
+    Shs* shs = (Shs*)st;
+    size_t n = shs->img.width * shs->img.height;
+    size_t* pos = shs->positions;
+    Color* c = shs->colors;
+
+    // Cas de base : un tableau de 0 ou 1 élément est déjà trié
+    if (n < 2) {
+        pthread_exit(NULL);
     }
-    // sinon : pile pleine, en théorie impossible avec QS_MAX_STACK=64 pour n raisonnable
+
+    // Choix du pivot (dernier élément)
+    size_t pivot_pos = pos[n - 1];
+    Color pivot_color = c[n - 1];
+
+    size_t i = 0;  // Index de la frontière des éléments plus petits que le pivot
+
+    // Partitionnement
+    for (size_t j = 0; j < n - 1; j++) {
+        if (pos[j] <= pivot_pos) {
+            // Swap pos
+            size_t tempPos = pos[i];
+            pos[i] = pos[j];
+            pos[j] = tempPos;
+
+            // Swap c
+            Color tempColor = c[i];
+            c[i] = c[j];
+            c[j] = tempColor;
+
+            i++;
+        }
+    }
+
+    // Placement final du pivot à sa position exacte (index i)
+    pos[n - 1] = pos[i];
+    pos[i] = pivot_pos;
+
+    c[n - 1] = c[i];
+    c[i] = pivot_color;
+
+    // Appels récursifs par arithmétique de pointeurs
+    quick_sortRec(pos, c, i, &shs->step);                          // Sous-tableau de gauche (0 à i-1)
+    quick_sortRec(pos + i + 1, c + i + 1, n - i - 1, &shs->step);  // Sous-tableau de droite (i+1 à n-1)
 }
 
-void quick_sort_step(Shs* shs, qsState* st) {
-    if (st->n <= 1 || st->stackTop < 0)
+void quick_sortRec(size_t* pos, Color* c, size_t n, size_t* step) {
+    // WaitTime(0.001);
+    // Cas de base : un tableau de 0 ou 1 élément est déjà trié
+    if (n < 2)
         return;
 
-    size_t step = 0;
-    Color* c = shs->colors;
-    size_t* pos = shs->positions;
+    // Choix du pivot (dernier élément)
+    size_t pivot_pos = pos[n - 1];
+    Color pivot_color = c[n - 1];
 
-    while (st->stackTop >= 0 && step < st->stepLimit) {
-        if (st->state == 0) {
-            QsRange r = st->stack[st->stackTop--];
+    size_t i = 0;  // Index de la frontière des éléments plus petits que le pivot
 
-            if (r.low >= r.high) {
-                step++;
-                continue;  // intervalle trivial, rien à faire
+    // Partitionnement
+    for (size_t j = 0; j < n - 1; j++) {
+        if (pos[j] <= pivot_pos) {
+            // Swap pos
+            size_t tempPos = pos[i];
+            pos[i] = pos[j];
+            pos[j] = tempPos;
+
+            // Swap c
+            Color tempColor = c[i];
+            c[i] = c[j];
+            c[j] = tempColor;
+
+            i++;
+            if (*step == 20) {
+                WaitTime(0.0000001);
+                *step = 0;
             }
-
-            st->pLow = r.low;
-            st->pHigh = r.high;
-            st->pivotPos = pos[r.high];
-            st->pivotColor = c[r.high];
-            st->pi = r.low;
-            st->pj = r.low;
-            st->state = 1;
-
-        } else if (st->state == 1) {
-            if (st->pj < st->pHigh) {
-                if (pos[st->pj] < st->pivotPos) {
-                    size_t tmpPos = pos[st->pi];
-                    Color tmpColor = c[st->pi];
-                    pos[st->pi] = pos[st->pj];
-                    c[st->pi] = c[st->pj];
-                    pos[st->pj] = tmpPos;
-                    c[st->pj] = tmpColor;
-                    st->pi++;
-                }
-                st->pj++;
-            } else {
-                st->state = 2;
-            }
-
-        } else if (st->state == 2) {
-            size_t tmpPos = pos[st->pi];
-            Color tmpColor = c[st->pi];
-            pos[st->pi] = pos[st->pHigh];
-            c[st->pi] = c[st->pHigh];
-            pos[st->pHigh] = tmpPos;
-            c[st->pHigh] = tmpColor;
-
-            if (st->pi > st->pLow) {
-                qs_push(st, st->pLow, st->pi - 1);
-            }
-            if (st->pi + 1 < st->pHigh) {
-                qs_push(st, st->pi + 1, st->pHigh);
-            }
-
-            st->state = 0;
+            *step += 1;
         }
-
-        step++;
     }
+
+    // Placement final du pivot à sa position exacte (index i)
+    pos[n - 1] = pos[i];
+    pos[i] = pivot_pos;
+
+    c[n - 1] = c[i];
+    c[i] = pivot_color;
+
+    // Appels récursifs par arithmétique de pointeurs
+    quick_sortRec(pos, c, i, step);                          // Sous-tableau de gauche (0 à i-1)
+    quick_sortRec(pos + i + 1, c + i + 1, n - i - 1, step);  // Sous-tableau de droite (i+1 à n-1)
 }

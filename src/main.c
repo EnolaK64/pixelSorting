@@ -2,12 +2,13 @@
 
 int main(void) {
     // Image img = LoadImage("./assets/image.png");
-    Shs shs = initShuffleStructFromImage("./assets/image.png");
+    Shs shs = initShuffleStructFromImage("./assets/france.png");
     // Color* colors = LoadImageColors(img);
 
     SetTargetFPS(60);
 
-    InitWindow(800, 450, "raylib example - sorting pixels");
+    InitWindow(1000, 1000, "raylib example - sorting pixels");
+    // InitWindow(shs.img.width, shs.img.height, "raylib example - sorting pixels");
     // Texture2D texture = LoadTextureFromImage(img);
     shuffleColors(&shs);
 
@@ -17,8 +18,8 @@ int main(void) {
     // blState st = genBlState(shs.img.width * shs.img.height, shs.img.width * shs.img.height * 20);
     // size_t step = 0;
     pid_t pid;
-    pthread_t bubbleTread;
-    pthread_create(&bubbleTread, NULL, bubbleSortThread, (void*)&shs);
+    pthread_t tread;
+    pthread_create(&tread, NULL, gnomeSort, (void*)&shs);
     // bubbleSortThread((void*)&shs);
 
     while (!WindowShouldClose()) {

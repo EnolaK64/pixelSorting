@@ -11,6 +11,7 @@ typedef struct ShuffleStruct {
     Color* colors;
     size_t* positions;
     Image img;
+    size_t step;
 
 } Shs;
 
@@ -26,8 +27,9 @@ int colorLT(Color a, Color b);
 
 void bubbleSort(Shs *shs, blState* st);
 void* bubbleSortThread(void* st);
-void gnomeSort(Shs *shs, gnState* st);
+void *gnomeSort(void* st);
 void binary_insertion_sort_step(Shs *shs, fsState* st);
-void quick_sort_step(Shs* shs, qsState* st);
+void* quick_sortThread(void* st);
+void quick_sortRec(size_t* pos, Color* c, size_t n, size_t *step);
 
 void drawColors(Shs* shs);
