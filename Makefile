@@ -14,7 +14,7 @@ INC_DIRS := $(shell find $(SRC_DIRS) -type d)
 INC_FLAGS := $(addprefix -I,$(INC_DIRS))
 
 CFLAGS ?= $(INC_FLAGS) -std=c23 -MMD -MP -O3 -Wall -Wextra -Wno-unused-parameter -g
-LDFLAGS ?= -L ./ -lraylib -lm -lX11
+LDFLAGS ?= -L ./ -lraylib -lm -lX11 -lc
 
 $(TARGET_DIR)/$(TARGET_EXEC): $(OBJS)
 	$(MKDIR_P) $(dir $@)
