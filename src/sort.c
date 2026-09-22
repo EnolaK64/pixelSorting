@@ -26,7 +26,6 @@ void shuffleColors(Shs* shs) {
 
 void customShuffle(Shs* shs) {
     size_t* pos = shs->positions;
-    Color* c = shs->colors;
     size_t n = shs->img.height * shs->img.width;
     for (size_t i = 0; i < n; i++) {
         // if (i % 2) {
