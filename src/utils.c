@@ -45,4 +45,5 @@ void* getUserChoice(int choiceNumber) {
         printf("Incorrect input\n");
         exit(EXIT_FAILURE);
     }
+    return NULL;
 }

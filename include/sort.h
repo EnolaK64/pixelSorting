@@ -23,7 +23,7 @@ typedef enum SortingAlgoritms {
 extern const char* sortingAlgoStr[];
 
 void shuffleColors(Shs* shs);
-void moduloShuffle(Shs* shs);
+void customShuffle(Shs* shs);
 
 int colorGT(Color a, Color b);
 int colorLT(Color a, Color b);

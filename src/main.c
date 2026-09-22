@@ -16,7 +16,7 @@ int main(int argc, char** argv) {
     shs = initShuffleStructFromImage(filePath);
 
     // Uncomment this line to export image to file
-    //  ExportImageAsCode(shs.img, "./include/.h");    DrawIma
+    //  ExportImageAsCode(shs.img, "./include/.h");
 
     SetTraceLogLevel(LOG_DEBUG);
     TraceLog(LOG_DEBUG, "%d", argc);
@@ -27,6 +27,7 @@ int main(int argc, char** argv) {
     printf("Votre choix -> ");
     int choiceNumber;
     scanf("%d", &choiceNumber);
+
     void* sortFunction = choiceToAlgo(choiceNumber);
 
     InitWindow(shs.img.width, shs.img.height, "raylib example - sorting pixels");
