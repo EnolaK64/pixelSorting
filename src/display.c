@@ -21,3 +21,9 @@ void drawColors2(Shs* shs) {
     DrawTexture(tex, 0, 100, WHITE);
     // UnloadTexture(tex);
 }
+
+void displayChoices() {
+    for (size_t i = 0; i < SORTING_ALGO_COUNT; i++) {
+        printf("%ld) %s\n", i + 1, sortingAlgoStr[i]);
+    }
+}

@@ -23,7 +23,8 @@ int main(int argc, char** argv) {
     SetTargetFPS(60);
 
     // Display options
-    displayChoices();
+    // displayChoices();
+    // displayChoicesNcurses();
     printf("Votre choix -> ");
     int choiceNumber;
     scanf("%d", &choiceNumber);
