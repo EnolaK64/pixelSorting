@@ -1,41 +1,10 @@
 #include "../include/sort.h"
 
-Shs initShuffleStructFromImage(const char* path) {
-    // printf("Shuffling\n");
-    TraceLog(LOG_DEBUG, "shuffling");
-    Image img = LoadImage(path);
-    float ratio = img.height / (float)img.width;
-    ImageResize(&img, 500, 500 * ratio);
-    Color* colors = LoadImageColors(img);
-    // int nbColors;
-    TraceLog(LOG_DEBUG, "Loading palette");
-    // Color* palette = LoadImagePalette(img, 128 * 128, &nbColors);
-    TraceLog(LOG_DEBUG, "Init positions");
-    size_t* position = malloc(sizeof(size_t) * img.height * img.width);
-
-    if (position == NULL) {
-        exit(EXIT_FAILURE);
-    }
-
-    TraceLog(LOG_DEBUG, "Loading positions");
-    size_t nbPos = 0;
-    for (size_t i = 0; i < (size_t)img.width * img.height; i++) {
-        if (!ColorIsEqual(colors[i], colors[i - 1])) {
-            nbPos++;
-            position[i] = nbPos;
-        } else {
-            position[i] = nbPos;
-        }
-    }
-    return (Shs){colors, position, img, .step = 0};
-}
-
-void deinitShuffleStruct(Shs* shs) {
-    UnloadImageColors(shs->colors);
-    UnloadImage(shs->img);
-    free(shs->positions);
-    shs->positions = NULL;
-}
+const char* sortingAlgoStr[] = {
+#define X(name) #name,
+    SORTALGO
+#undef X
+};
 
 void shuffleColors(Shs* shs) {
     int n = shs->img.height * shs->img.width;
@@ -55,17 +24,19 @@ void shuffleColors(Shs* shs) {
     }
 }
 
-int colorGT(Color a, Color b) {
-    char hexA[8];
-    char hexB[8];
-    colorToHex(hexA, a);
-    colorToHex(hexB, a);
+void customShuffle(Shs* shs) {
+    size_t* pos = shs->positions;
+    Color* c = shs->colors;
+    size_t n = shs->img.height * shs->img.width;
+    for (size_t i = 0; i < n; i++) {
+        // if (i % 2) {
+        //     pos[i] = i - i;
+        // } else {
+        //     pos[i] = i + i;
+        // }
 
-    return strcmp(hexA, hexB) == 1;
-}
-
-int colorLT(Color a, Color b) {
-    return a.b < b.b;
+        pos[i] = n - i;
+    }
 }
 
 void bubbleSort(Shs* shs, blState* st) {
@@ -131,18 +102,6 @@ void* bubbleSortThread(void* st) {
     return NULL;
 };
 
-void drawColors(Shs* shs) {
-    int sizeRect = 1;
-    int width = shs->img.width;
-    int height = shs->img.height;
-    Color* colors = shs->colors;
-    for (size_t i = 0; i < (size_t)width; i++) {
-        for (size_t j = 0; j < (size_t)height; j++) {
-            DrawRectangle(i * sizeRect, j * sizeRect, sizeRect, sizeRect, colors[(j * width) + i]);
-        }
-    }
-}
-
 // à adapter au shs
 
 void* gnomeSort(void* st) {
@@ -175,7 +134,7 @@ void* gnomeSort(void* st) {
     return NULL;
 }
 
-void* binary_insertion_sort(void* st) {
+void* binaryInsertionSort(void* st) {
     Shs* shs = (Shs*)st;
     size_t n = shs->img.width * shs->img.height;
     size_t* pos = shs->positions;
@@ -215,7 +174,7 @@ void* binary_insertion_sort(void* st) {
     return NULL;
 }
 
-void* quick_sortThread(void* st) {
+void* quickSortThread(void* st) {
     Shs* shs = (Shs*)st;
     size_t n = shs->img.width * shs->img.height;
     size_t* pos = shs->positions;
@@ -257,13 +216,12 @@ void* quick_sortThread(void* st) {
     c[i] = pivot_color;
 
     // Appels récursifs par arithmétique de pointeurs
-    quick_sortRec(pos, c, i, &shs->step);                          // Sous-tableau de gauche (0 à i-1)
-    quick_sortRec(pos + i + 1, c + i + 1, n - i - 1, &shs->step);  // Sous-tableau de droite (i+1 à n-1)
+    quickSortRec(pos, c, i, &shs->step);                          // Sous-tableau de gauche (0 à i-1)
+    quickSortRec(pos + i + 1, c + i + 1, n - i - 1, &shs->step);  // Sous-tableau de droite (i+1 à n-1)
     return NULL;
 }
 
-void quick_sortRec(size_t* pos, Color* c, size_t n, size_t* step) {
-    // WaitTime(0.001);
+void quickSortRec(size_t* pos, Color* c, size_t n, size_t* step) {
     // Cas de base : un tableau de 0 ou 1 élément est déjà trié
     if (n < 2)
         return;
@@ -288,7 +246,7 @@ void quick_sortRec(size_t* pos, Color* c, size_t n, size_t* step) {
             c[j] = tempColor;
 
             i++;
-            if (*step == 20) {
+            if (*step == 200) {
                 WaitTime(0.0000001);
                 *step = 0;
             }
@@ -304,11 +262,11 @@ void quick_sortRec(size_t* pos, Color* c, size_t n, size_t* step) {
     c[i] = pivot_color;
 
     // Appels récursifs par arithmétique de pointeurs
-    quick_sortRec(pos, c, i, step);                          // Sous-tableau de gauche (0 à i-1)
-    quick_sortRec(pos + i + 1, c + i + 1, n - i - 1, step);  // Sous-tableau de droite (i+1 à n-1)
+    quickSortRec(pos, c, i, step);                          // Sous-tableau de gauche (0 à i-1)
+    quickSortRec(pos + i + 1, c + i + 1, n - i - 1, step);  // Sous-tableau de droite (i+1 à n-1)
 }
 
-void* merge_sortThread(void* st) {
+void* mergeSortThread(void* st) {
     Shs* shs = (Shs*)st;
     size_t n = shs->img.width * shs->img.height;
     size_t* pos = shs->positions;
@@ -316,13 +274,13 @@ void* merge_sortThread(void* st) {
 
     // Cas de base : un tableau de 0 ou 1 élément est déjà trié
     if (n < 2)
-        pthread_exit(NULL);
+        return NULL;
 
     size_t mid = n / 2;
 
     // Appels récursifs sur la moitié gauche et la moitié droite
-    merge_sortRec(pos, c, mid, &shs->step);
-    merge_sortRec(pos + mid, c + mid, n - mid, &shs->step);
+    mergeSortRec(pos, c, mid, &shs->step);
+    mergeSortRec(pos + mid, c + mid, n - mid, &shs->step);
 
     // --- FUSION (MERGE) ---
     // Allocation de tampons temporaires pour la fusion
@@ -331,8 +289,7 @@ void* merge_sortThread(void* st) {
     if (!temp_pos || !temp_c) {
         free(temp_pos);
         free(temp_c);
-        pthread_exit(NULL);
-        // return;  // Sécurité en cas d'échec mémoire
+        return NULL;
     }
 
     size_t i = 0;    // Index pour la moitié gauche
@@ -381,7 +338,7 @@ void* merge_sortThread(void* st) {
     return NULL;
 }
 
-void merge_sortRec(size_t* pos, Color* c, size_t n, size_t* step) {
+void mergeSortRec(size_t* pos, Color* c, size_t n, size_t* step) {
     double waitingTime = 0.00001;
     size_t stepLim = 1;
     // Cas de base : un tableau de 0 ou 1 élément est déjà trié
@@ -391,8 +348,8 @@ void merge_sortRec(size_t* pos, Color* c, size_t n, size_t* step) {
     size_t mid = n / 2;
 
     // Appels récursifs sur la moitié gauche et la moitié droite
-    merge_sortRec(pos, c, mid, step);
-    merge_sortRec(pos + mid, c + mid, n - mid, step);
+    mergeSortRec(pos, c, mid, step);
+    mergeSortRec(pos + mid, c + mid, n - mid, step);
 
     // --- FUSION (MERGE) ---
     // Allocation de tampons temporaires pour la fusion
@@ -457,4 +414,117 @@ void merge_sortRec(size_t* pos, Color* c, size_t n, size_t* step) {
     // Libération de la mémoire
     free(temp_pos);
     free(temp_c);
+}
+
+void* radixSort(void* st) {
+    Shs* shs = (Shs*)st;
+
+    Color* c = shs->colors;
+    size_t n = shs->img.height * shs->img.width;
+    size_t* pos = shs->positions;
+    size_t stepLim = 10;
+    double watingTime = 0.00000001;
+
+    if (n < 2)
+        return NULL;
+
+    // 1. Recherche de la valeur maximale dans pos pour connaître le nombre de chiffres
+    size_t max = pos[0];
+    for (size_t i = 1; i < n; i++) {
+        if (pos[i] > max) {
+            max = pos[i];
+        }
+    }
+
+    // Allocation des tableaux temporaires de sortie
+    size_t* out_pos = (size_t*)malloc(n * sizeof(size_t));
+    Color* out_c = (Color*)malloc(n * sizeof(Color));
+    if (!out_pos || !out_c) {
+        free(out_pos);
+        free(out_c);
+
+        return NULL;
+    }
+
+    // 2. Tri par comptage pour chaque chiffre (exp = 1, 10, 100, ...)
+    for (size_t exp = 1; max / exp > 0; exp *= 10) {
+        size_t count[10] = {0};
+
+        // Compte la fréquence des chiffres à la position 'exp'
+        for (size_t i = 0; i < n; i++) {
+            size_t digit = (pos[i] / exp) % 10;
+            count[digit]++;
+        }
+
+        // Calcule les positions cumulées (pour préserver la stabilité du tri)
+        for (size_t i = 1; i < 10; i++) {
+            count[i] += count[i - 1];
+        }
+
+        // Construction des tableaux temporaires de droite à gauche (stabilité)
+        for (size_t i = n; i > 0; i--) {
+            size_t idx = i - 1;
+            size_t digit = (pos[idx] / exp) % 10;
+            size_t target_idx = count[digit] - 1;
+
+            out_pos[target_idx] = pos[idx];
+            out_c[target_idx] = c[idx];
+
+            count[digit]--;
+        }
+
+        // Recopie du résultat de cette passe dans les tableaux d'origine
+        for (size_t i = 0; i < n; i++) {
+            pos[i] = out_pos[i];
+            c[i] = out_c[i];
+            if (shs->step >= stepLim) {
+                WaitTime(watingTime);
+                shs->step = 0;
+            }
+            shs->step += 1;
+        }
+    }
+
+    // Libération de la mémoire temporaire
+    free(out_pos);
+    free(out_c);
+    return NULL;
+}
+
+void* selectionSort(void* st) {
+    Shs* shs = (Shs*)st;
+    if (st == NULL) {
+        return NULL;
+    }
+
+    size_t n = shs->img.width * shs->img.height;
+    size_t* pos = shs->positions;
+    Color* c = shs->colors;
+
+    if (n < 2)
+        return NULL;
+    for (size_t i = 0; i < n - 1; i++) {
+        size_t min_idx = i;
+
+        // Recherche du plus petit élément dans le reste du tableau
+        for (size_t j = i + 1; j < n; j++) {
+            if (pos[j] < pos[min_idx]) {
+                min_idx = j;
+            }
+        }
+
+        // Permutation uniquement si un élément plus petit a été trouvé
+        if (min_idx != i) {
+            // Swap pos
+            size_t tempPos = pos[i];
+            pos[i] = pos[min_idx];
+            pos[min_idx] = tempPos;
+
+            // Swap colors
+            Color tempColor = c[i];
+            c[i] = c[min_idx];
+            c[min_idx] = tempColor;
+        }
+    }
+    return NULL;
 }

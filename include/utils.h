@@ -6,3 +6,4 @@
 
 void colorToHex(char* hexstr, Color color);
 void displayChoices();
+void* choiceToAlgo(int choiceNumber);

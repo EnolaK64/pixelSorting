@@ -10,3 +10,39 @@ void displayChoices() {
         printf("%ld) %s\n", i + 1, sortingAlgoStr[i]);
     }
 }
+
+void* getUserChoice(int choiceNumber) {
+    void* sortFunction = NULL;
+    if (choiceNumber) {
+        choiceNumber--;
+        switch (choiceNumber) {
+            case MERGE:
+                sortFunction = mergeSortThread;
+                break;
+            case QUICK:
+                sortFunction = quickSortThread;
+                break;
+            case BUBBLE:
+                sortFunction = bubbleSortThread;
+                break;
+            case GNOME:
+                sortFunction = gnomeSort;
+                break;
+            case BINARY:
+                sortFunction = binaryInsertionSort;
+                break;
+            case RADIX:
+                sortFunction = radixSort;
+                break;
+            case SELECTION:
+                sortFunction = selectionSort;
+                break;
+            default:
+                printf("Incorrect input\n");
+                exit(EXIT_FAILURE);
+        }
+    } else {
+        printf("Incorrect input\n");
+        exit(EXIT_FAILURE);
+    }
+}

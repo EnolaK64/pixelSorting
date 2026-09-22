@@ -1,15 +1,22 @@
 #include "../include/sort.h"
-#define MAX_LENGTH_PATH 100
 
+#define MAX_LENGTH_PATH 100
+#define DEFAULT_FILE_PATH "./assets/rainbow.png"
 int main(int argc, char** argv) {
     char filePath[MAX_LENGTH_PATH];
     Shs shs;
     if (argc == 2) {
         snprintf(filePath, MAX_LENGTH_PATH, "./assets/%s.png", argv[1]);
+        if (!FileExists(filePath)) {
+            strcpy(filePath, DEFAULT_FILE_PATH);
+        }
     } else {
-        strcpy(filePath, "france.png");
+        strcpy(filePath, DEFAULT_FILE_PATH);
     }
     shs = initShuffleStructFromImage(filePath);
+
+    // Uncomment this line to export image to file
+    //  ExportImageAsCode(shs.img, "./include/.h");    DrawIma
 
     SetTraceLogLevel(LOG_DEBUG);
     TraceLog(LOG_DEBUG, "%d", argc);
@@ -20,63 +27,39 @@ int main(int argc, char** argv) {
     printf("Votre choix -> ");
     int choiceNumber;
     scanf("%d", &choiceNumber);
-    void* sortFunction = NULL;
-
-    if (choiceNumber) {
-        choiceNumber--;
-        switch (choiceNumber) {
-            case MERGE:
-                sortFunction = merge_sortThread;
-                break;
-            case QUICK:
-                sortFunction = quick_sortThread;
-                break;
-            case BUBBLE:
-                sortFunction = bubbleSortThread;
-                break;
-            case GNOME:
-                sortFunction = gnomeSort;
-                break;
-            case BINARY:
-                sortFunction = binary_insertion_sort;
-                break;
-            default:
-                printf("Incorrect input\n");
-                exit(EXIT_FAILURE);
-        }
-
-    } else {
-        printf("Incorrect input\n");
-        exit(EXIT_FAILURE);
-    }
+    void* sortFunction = choiceToAlgo(choiceNumber);
 
     InitWindow(shs.img.width, shs.img.height, "raylib example - sorting pixels");
+
     shuffleColors(&shs);
+    // moduloShuffle(&shs);
+    SetWindowIcon(shs.img);
 
     pthread_t tread = 0;
     int step = 0;
     while (!WindowShouldClose()) {
-        if (step >= 10) {
-            BeginDrawing();
-
-            int keyPressed = GetKeyPressed();
-            if (keyPressed == KEY_SPACE) {
-                pthread_create(&tread, NULL, sortFunction, (void*)&shs);
-            }
-
-            ClearBackground(RAYWHITE);
-            drawColors(&shs);
-            WaitTime(0.00001);
-            DrawFPS(0, 0);
-            EndDrawing();
-            step = 0;
+        // if (step >= 100000) {
+        BeginDrawing();
+        int keyPressed = GetKeyPressed();
+        if (keyPressed == KEY_SPACE) {
+            pthread_create(&tread, NULL, sortFunction, (void*)&shs);
         }
-        step++;
+
+        ClearBackground(RAYWHITE);
+        // drawColors(&shs);
+        drawColors(&shs);
+        // WaitTime(0.00001);
+        DrawFPS(0, 0);
+        // step = 0;
+        EndDrawing();
+        // }
+        // step++;
 
         // DrawTexture(texture, 0, 0, WHITE);
     }
 
     // pthread_join(bubbleTread, NULL);
+    pthread_cancel(tread);
     CloseWindow();
 
     deinitShuffleStruct(&shs);
