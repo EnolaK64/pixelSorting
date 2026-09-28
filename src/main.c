@@ -1,70 +1,121 @@
+
 #include "../include/sort.h"
 
-#define MAX_LENGTH_PATH 100
-#define DEFAULT_FILE_PATH "./assets/rainbow.png"
 int main(int argc, char** argv) {
-    char filePath[MAX_LENGTH_PATH];
-    Shs shs;
-    if (argc == 2) {
-        snprintf(filePath, MAX_LENGTH_PATH, "./assets/%s.png", argv[1]);
-        if (!FileExists(filePath)) {
-            strcpy(filePath, DEFAULT_FILE_PATH);
-        }
-    } else {
-        strcpy(filePath, DEFAULT_FILE_PATH);
-    }
-    shs = initShuffleStructFromImage(filePath);
+    pthread_t thread = 0;
+    void* sortFunction = NULL;
+    int interface = I_IMAGE_PICKER;
 
-    // Uncomment this line to export image to file
-    //  ExportImageAsCode(shs.img, "./include/.h");
-
-    SetTraceLogLevel(LOG_DEBUG);
-    TraceLog(LOG_DEBUG, "%d", argc);
+    SetTraceLogLevel(LOG_WARNING);
     SetTargetFPS(60);
 
-    // Display options
-    // displayChoices();
-    // displayChoicesNcurses();
-    printf("Votre choix -> ");
-    int choiceNumber;
-    scanf("%d", &choiceNumber);
+    // displayChoicesGUI();
+    Shs shs;
+    Rectangle imageBounds;
+    Rectangle guiBounds = {0, 0, 600, 400};
+    Rectangle gridBounds = {0, 0, guiBounds.width, guiBounds.height};
+    RectangleGrid grid = initGrid(gridBounds, 5, 5);
+    GuiWindow guiWindow = initGui(guiBounds, grid);
 
-    void* sortFunction = choiceToAlgo(choiceNumber);
+    InitWindow(guiBounds.width, guiBounds.height, "raylib example - sorting pixels");
 
-    InitWindow(shs.img.width, shs.img.height, "raylib example - sorting pixels");
+    int screenMiddleX = GetMonitorWidth(GetCurrentMonitor()) / 2, screenMiddleY = GetMonitorHeight(GetCurrentMonitor()) / 2;
 
-    shuffleColors(&shs);
-    // moduloShuffle(&shs);
-    SetWindowIcon(shs.img);
+    ImagePicker imgPicker = initImagePicker("./assets");
 
-    pthread_t tread = 0;
-    int step = 0;
-    while (!WindowShouldClose()) {
-        // if (step >= 100000) {
-        BeginDrawing();
-        int keyPressed = GetKeyPressed();
-        if (keyPressed == KEY_SPACE) {
-            pthread_create(&tread, NULL, sortFunction, (void*)&shs);
-        }
+    Font ubuntuFont = LoadFont("font.ttf");
+    GuiSetStyle(DEFAULT, TEXT_SIZE, 15);
 
-        ClearBackground(RAYWHITE);
-        // drawColors(&shs);
-        drawColors(&shs);
-        // WaitTime(0.00001);
-        DrawFPS(0, 0);
-        // step = 0;
-        EndDrawing();
-        // }
-        // step++;
-
-        // DrawTexture(texture, 0, 0, WHITE);
+    if (!IsFontValid(ubuntuFont)) {
+        TraceLog(LOG_FATAL, "font invalid");
+        exit(EXIT_FAILURE);
     }
 
-    // pthread_join(bubbleTread, NULL);
-    pthread_cancel(tread);
+    GuiSetFont(ubuntuFont);
+
+    // customShuffle(&shs);
+
+    bool clicked = false;
+    while (interface != I_CLOSING) {
+        BeginDrawing();
+
+        int keyPressed = GetKeyPressed();
+
+        ClearBackground(RAYWHITE);
+        int pickedImage;
+        switch (interface) {
+            case I_IMAGE_PICKER:
+                pickedImage = displayImagePicker(guiWindow, imgPicker);
+                if (pickedImage > -1) {
+                    shs = initShuffleStructFromImage(imgPicker.previewImages[pickedImage]);
+                    // GuiLock();
+                    imageBounds.width = shs.img.width;
+                    imageBounds.height = shs.img.height;
+                    interface = I_ALGO_PICKER;
+                    clicked = true;
+                    // skipLoop = true;
+                }
+                break;
+
+            case I_ALGO_PICKER:
+                sortFunction = displayChoicesGUI(guiWindow);
+
+                if (sortFunction != NULL) {
+                    if (!clicked) {
+                        shuffleColors(&shs);
+                        SetWindowSize(imageBounds.width, imageBounds.height);
+                        SetWindowPosition(screenMiddleX - imageBounds.width / 2, screenMiddleY - imageBounds.height / 2);
+                        interface = I_WAITING_SORT;
+                    }
+                    clicked = false;
+                    // skipLoop = true;
+                }
+                break;
+
+            case I_WAITING_SORT:
+                if (keyPressed == KEY_SPACE) {
+                    SetWindowTitle("Sorting...");
+                    pthread_create(&thread, NULL, sortFunction, (void*)&shs);
+                    interface = I_SORTING;
+                    // skipLoop = true;
+
+                    break;
+                }
+                drawColors2(&shs);
+                break;
+
+            case I_SORTING:
+                drawColors2(&shs);
+                break;
+        }
+
+        EndDrawing();
+
+        if (WindowShouldClose()) {
+            switch (interface) {
+                case I_IMAGE_PICKER:
+                    interface = I_CLOSING;
+                    break;
+                case I_ALGO_PICKER:
+                    interface = I_IMAGE_PICKER;
+                    break;
+                case I_SORTING:
+                    pthread_cancel(thread);
+                    pthread_join(thread, NULL);
+                    // pthread_kill(thread, SIGTERM);
+                    interface = I_ALGO_PICKER;
+                    SetWindowSize(guiBounds.width, guiBounds.height);
+                    SetWindowPosition(screenMiddleX - guiBounds.width / 2, screenMiddleY - guiBounds.height / 2);
+                    break;
+                case I_WAITING_SORT:
+                    SetWindowSize(guiBounds.width, guiBounds.height);
+                    SetWindowPosition(screenMiddleX - guiBounds.width / 2, screenMiddleY - guiBounds.height / 2);
+                    interface = I_ALGO_PICKER;
+            }
+        }
+    }
+
+    // deinitShuffleStruct(&shs);
     CloseWindow();
-
-    deinitShuffleStruct(&shs);
-
     return 0;
 }

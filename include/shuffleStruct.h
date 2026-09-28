@@ -3,6 +3,7 @@
 
 typedef struct ShuffleStruct {
     Color* colors;
+    Texture txr;
     size_t* positions;
     Image img;
     size_t n;
@@ -11,10 +12,17 @@ typedef struct ShuffleStruct {
 } Shs;
 
 #define SORTALGO \
-    X(BUBBLE)    \
-    X(MERGE)     \
-    X(QUICK)     \
-    X(GNOME)     \
-    X(BINARY)    \
-    X(SELECTION) \
-    X(RADIX)
+    X(Bubble)    \
+    X(Merge)     \
+    X(Quick)     \
+    X(Gnome)     \
+    X(Binary)    \
+    X(Selection) \
+    X(Radix)     \
+    X(Heap)      \
+    X(Shell)     \
+    X(Cocktail)  \
+    X(OddEven)   \
+    X(Cycle)     \
+    X(Pancake)   \
+    X(Comb)

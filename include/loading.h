@@ -2,6 +2,8 @@
 
 #include "sort.h"
 
-Shs initShuffleStructFromImage(const char* path);
+Shs initShuffleStructFromPath(const char* path);
+Shs initShuffleStructFromImage(Image img);
+size_t* initPositions(Image img);
 
 void deinitShuffleStruct(Shs* shs);

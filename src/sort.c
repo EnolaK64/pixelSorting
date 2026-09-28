@@ -4,7 +4,7 @@ const char* sortingAlgoStr[] = {
 #define X(name) #name,
     SORTALGO
 #undef X
-};
+    "Quit"};
 
 void shuffleColors(Shs* shs) {
     int n = shs->img.height * shs->img.width;
@@ -69,7 +69,8 @@ void bubbleSort(Shs* shs, blState* st) {
     }
     st->storted = true;
 }
-void* bubbleSortThread(void* st) {
+void* BubbleSortThread(void* st) {
+    pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
     Shs* shs = (Shs*)st;
     Color* colors = shs->colors;
     size_t* pos = shs->positions;
@@ -103,7 +104,9 @@ void* bubbleSortThread(void* st) {
 
 // à adapter au shs
 
-void* gnomeSort(void* st) {
+void* GnomeSortThread(void* st) {
+    pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
+
     size_t i = 0;
 
     Shs* shs = (Shs*)st;
@@ -133,7 +136,9 @@ void* gnomeSort(void* st) {
     return NULL;
 }
 
-void* binaryInsertionSort(void* st) {
+void* BinarySortThread(void* st) {
+    pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
+
     Shs* shs = (Shs*)st;
     size_t n = shs->img.width * shs->img.height;
     size_t* pos = shs->positions;
@@ -173,7 +178,9 @@ void* binaryInsertionSort(void* st) {
     return NULL;
 }
 
-void* quickSortThread(void* st) {
+void* QuickSortThread(void* st) {
+    pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
+
     Shs* shs = (Shs*)st;
     size_t n = shs->img.width * shs->img.height;
     size_t* pos = shs->positions;
@@ -245,7 +252,7 @@ void quickSortRec(size_t* pos, Color* c, size_t n, size_t* step) {
             c[j] = tempColor;
 
             i++;
-            if (*step == 200) {
+            if (*step == 20) {
                 WaitTime(0.0000001);
                 *step = 0;
             }
@@ -265,7 +272,9 @@ void quickSortRec(size_t* pos, Color* c, size_t n, size_t* step) {
     quickSortRec(pos + i + 1, c + i + 1, n - i - 1, step);  // Sous-tableau de droite (i+1 à n-1)
 }
 
-void* mergeSortThread(void* st) {
+void* MergeSortThread(void* st) {
+    pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
+
     Shs* shs = (Shs*)st;
     size_t n = shs->img.width * shs->img.height;
     size_t* pos = shs->positions;
@@ -415,7 +424,9 @@ void mergeSortRec(size_t* pos, Color* c, size_t n, size_t* step) {
     free(temp_c);
 }
 
-void* radixSort(void* st) {
+void* RadixSortThread(void* st) {
+    pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
+
     Shs* shs = (Shs*)st;
 
     Color* c = shs->colors;
@@ -490,7 +501,13 @@ void* radixSort(void* st) {
     return NULL;
 }
 
-void* selectionSort(void* st) {
+void* SelectionSortThread(void* st) {
+    // TraceLog(LOG_DEBUG, "setting state");
+    int retVal = pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
+    if (retVal > 0) {
+        TraceLog(LOG_FATAL, "error : %d", retVal);
+        exit(EXIT_FAILURE);
+    }
     Shs* shs = (Shs*)st;
     if (st == NULL) {
         return NULL;
@@ -525,5 +542,478 @@ void* selectionSort(void* st) {
             c[min_idx] = tempColor;
         }
     }
+    return NULL;
+}
+
+void* HeapSortThread(void* st) {
+    int retVal = pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
+    if (retVal > 0) {
+        TraceLog(LOG_FATAL, "error : %d", retVal);
+        exit(EXIT_FAILURE);
+    }
+    Shs* shs = (void*)st;
+
+    if (!shs)
+        return NULL;
+
+    size_t n = shs->img.width * shs->img.height;
+    size_t* pos = shs->positions;
+    Color* c = shs->colors;
+
+    if (n < 2)
+        return NULL;
+
+    // 1. Construction du tas max (Entassement initial)
+    for (size_t i = n / 2; i > 0; i--) {
+        size_t root = i - 1;
+        while (2 * root + 1 < n) {
+            size_t child = 2 * root + 1;
+            if (child + 1 < n && pos[child + 1] > pos[child]) {
+                child++;
+            }
+            if (pos[root] >= pos[child])
+                break;
+
+            // Swap pos
+            size_t tmpP = pos[root];
+            pos[root] = pos[child];
+            pos[child] = tmpP;
+            // Swap colors
+            Color tmpC = c[root];
+            c[root] = c[child];
+            c[child] = tmpC;
+
+            root = child;
+        }
+    }
+
+    // 2. Extraction un par un des éléments du tas
+    for (size_t i = n - 1; i > 0; i--) {
+        // Déplace la racine actuelle (le max) à la fin
+        size_t tmpP = pos[0];
+        pos[0] = pos[i];
+        pos[i] = tmpP;
+        Color tmpC = c[0];
+        c[0] = c[i];
+        c[i] = tmpC;
+
+        // Rétablit la propriété de tas max sur le tas réduit
+        size_t root = 0;
+        while (2 * root + 1 < i) {
+            size_t child = 2 * root + 1;
+            if (child + 1 < i && pos[child + 1] > pos[child]) {
+                child++;
+            }
+            if (pos[root] >= pos[child])
+                break;
+
+            tmpP = pos[root];
+            pos[root] = pos[child];
+            pos[child] = tmpP;
+            tmpC = c[root];
+            c[root] = c[child];
+            c[child] = tmpC;
+
+            root = child;
+            if (shs->step == 50) {
+                WaitTime(0.0001);
+                shs->step = 0;
+            }
+            shs->step++;
+        }
+    }
+    return NULL;
+}
+
+void* ShellSortThread(void* st) {
+    int retVal = pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
+    if (retVal > 0) {
+        TraceLog(LOG_FATAL, "error : %d", retVal);
+        exit(EXIT_FAILURE);
+    }
+    Shs* shs = (void*)st;
+
+    size_t stepLim = 50;
+    double waitTime = 0.00001;
+
+    if (!shs)
+        return NULL;
+
+    size_t n = shs->img.width * shs->img.height;
+    size_t* pos = shs->positions;
+    Color* c = shs->colors;
+
+    if (n < 2)
+        return NULL;
+
+    // Définition de l'écart initial (séquence de Knuth réduite)
+    for (size_t gap = n / 2; gap > 0; gap /= 2) {
+        for (size_t i = gap; i < n; i++) {
+            size_t tempPos = pos[i];
+            Color tempColor = c[i];
+            size_t j = i;
+
+            while (j >= gap && pos[j - gap] > tempPos) {
+                pos[j] = pos[j - gap];
+                c[j] = c[j - gap];
+                j -= gap;
+            }
+
+            pos[j] = tempPos;
+            c[j] = tempColor;
+            if (shs->step == stepLim) {
+                WaitTime(waitTime);
+                shs->step = 0;
+            }
+            shs->step++;
+        }
+    }
+    return NULL;
+}
+
+void* CocktailSortThread(void* st) {
+    int retVal = pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
+    if (retVal > 0) {
+        TraceLog(LOG_FATAL, "error : %d", retVal);
+        exit(EXIT_FAILURE);
+    }
+    Shs* shs = (void*)st;
+    if (!shs)
+        return NULL;
+
+    size_t n = shs->img.width * shs->img.height;
+    size_t* pos = shs->positions;
+    Color* c = shs->colors;
+
+    if (n < 2)
+        return NULL;
+
+    int swapped = 1;
+    size_t start = 0;
+    size_t end = n - 1;
+
+    while (swapped) {
+        swapped = 0;
+
+        // Passe de gauche à droite (comme un bubble sort)
+        for (size_t i = start; i < end; i++) {
+            if (pos[i] > pos[i + 1]) {
+                size_t tmpP = pos[i];
+                pos[i] = pos[i + 1];
+                pos[i + 1] = tmpP;
+                Color tmpC = c[i];
+                c[i] = c[i + 1];
+                c[i + 1] = tmpC;
+                swapped = 1;
+            }
+        }
+
+        if (!swapped)
+            break;
+
+        swapped = 0;
+        end--;
+
+        // Passe de droite à gauche
+        for (size_t i = end; i > start; i--) {
+            if (pos[i - 1] > pos[i]) {
+                size_t tmpP = pos[i];
+                pos[i] = pos[i - 1];
+                pos[i - 1] = tmpP;
+                Color tmpC = c[i];
+                c[i] = c[i - 1];
+                c[i - 1] = tmpC;
+                swapped = 1;
+            }
+        }
+
+        start++;
+    }
+    return NULL;
+}
+
+void* CombSortThread(void* st) {
+    pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
+    int step = 0;
+    Shs* shs = (Shs*)st;
+    if (!shs)
+        return NULL;
+
+    size_t n = shs->img.width * shs->img.height;
+    size_t* pos = shs->positions;
+    Color* c = shs->colors;
+
+    if (n < 2)
+        return NULL;
+
+    size_t gap = n;
+    int swapped = 1;
+
+    while (gap > 1 || swapped) {
+        // Réduction du gap avec le facteur de 1.3
+        gap = (gap * 10) / 13;
+        if (gap < 1)
+            gap = 1;
+
+        swapped = 0;
+
+        for (size_t i = 0; i + gap < n; i++) {
+            if (pos[i] > pos[i + gap]) {
+                // Swap pos
+                size_t tempPos = pos[i];
+                pos[i] = pos[i + gap];
+                pos[i + gap] = tempPos;
+
+                // Swap colors
+                Color tempColor = c[i];
+                c[i] = c[i + gap];
+                c[i + gap] = tempColor;
+
+                swapped = 1;
+                if (step == 200) {
+                    WaitTime(0.0000001);
+                    step = 0;
+                }
+                step += 1;
+            }
+        }
+    }
+
+    return NULL;
+}
+
+void* OddEvenSortThread(void* st) {
+    pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
+
+    Shs* shs = (Shs*)st;
+    if (!shs)
+        return NULL;
+
+    size_t n = shs->img.width * shs->img.height;
+    size_t* pos = shs->positions;
+    Color* c = shs->colors;
+
+    if (n < 2)
+        return NULL;
+
+    int isSorted = 0;
+
+    while (!isSorted) {
+        isSorted = 1;
+
+        // Phase Impaire
+        for (size_t i = 1; i < n - 1; i += 2) {
+            if (pos[i] > pos[i + 1]) {
+                size_t tempPos = pos[i];
+                pos[i] = pos[i + 1];
+                pos[i + 1] = tempPos;
+
+                Color tempColor = c[i];
+                c[i] = c[i + 1];
+                c[i + 1] = tempColor;
+
+                isSorted = 0;
+            }
+        }
+
+        // Phase Paire
+        for (size_t i = 0; i < n - 1; i += 2) {
+            if (pos[i] > pos[i + 1]) {
+                size_t tempPos = pos[i];
+                pos[i] = pos[i + 1];
+                pos[i + 1] = tempPos;
+
+                Color tempColor = c[i];
+                c[i] = c[i + 1];
+                c[i + 1] = tempColor;
+
+                isSorted = 0;
+            }
+        }
+    }
+
+    return NULL;
+}
+
+void* BitonicSortThread(void* st) {
+    pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
+
+    Shs* shs = (Shs*)st;
+    if (!shs)
+        return NULL;
+
+    size_t n = shs->img.width * shs->img.height;
+    size_t* pos = shs->positions;
+    Color* c = shs->colors;
+
+    if (n < 2)
+        return NULL;
+
+    // Calcul de la plus grande puissance de 2 immédiatement supérieure ou égale à n
+    size_t padded_n = 1;
+    while (padded_n < n) {
+        padded_n <<= 1;
+    }
+
+    // Boucle principale du Bitonic Sort
+    for (size_t k = 2; k <= padded_n; k <<= 1) {
+        for (size_t j = k >> 1; j > 0; j >>= 1) {
+            for (size_t i = 0; i < padded_n; i++) {
+                size_t ij = i ^ j;
+
+                if (ij > i) {
+                    // Si les deux éléments sont dans les limites réelles du tableau
+                    if (i < n && ij < n) {
+                        int ascending = ((i & k) == 0);
+
+                        if ((ascending && pos[i] > pos[ij]) || (!ascending && pos[i] < pos[ij])) {
+                            // Swap pos
+                            size_t tempPos = pos[i];
+                            pos[i] = pos[ij];
+                            pos[ij] = tempPos;
+
+                            // Swap colors
+                            Color tempColor = c[i];
+                            c[i] = c[ij];
+                            c[ij] = tempColor;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    return NULL;
+}
+
+void* CycleSortThread(void* st) {
+    pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
+
+    Shs* shs = (Shs*)st;
+    if (!shs)
+        return NULL;
+
+    size_t n = shs->img.width * shs->img.height;
+    size_t* pos = shs->positions;
+    Color* c = shs->colors;
+
+    if (n < 2)
+        return NULL;
+
+    for (size_t cycle_start = 0; cycle_start < n - 1; cycle_start++) {
+        size_t item_pos = pos[cycle_start];
+        Color item_color = c[cycle_start];
+
+        // Trouve la position où l'élément doit aller
+        size_t pos_idx = cycle_start;
+        for (size_t i = cycle_start + 1; i < n; i++) {
+            if (pos[i] < item_pos) {
+                pos_idx++;
+            }
+        }
+
+        // Si l'élément est déjà à la bonne place
+        if (pos_idx == cycle_start)
+            continue;
+
+        // Ignore les doublons
+        while (item_pos == pos[pos_idx]) {
+            pos_idx++;
+        }
+
+        // Place l'élément
+        if (pos_idx != cycle_start) {
+            size_t tempP = pos[pos_idx];
+            pos[pos_idx] = item_pos;
+            item_pos = tempP;
+
+            Color tempC = c[pos_idx];
+            c[pos_idx] = item_color;
+            item_color = tempC;
+        }
+
+        // Tourne dans le reste du cycle
+        while (pos_idx != cycle_start) {
+            pos_idx = cycle_start;
+
+            for (size_t i = cycle_start + 1; i < n; i++) {
+                if (pos[i] < item_pos) {
+                    pos_idx++;
+                }
+            }
+
+            while (item_pos == pos[pos_idx]) {
+                pos_idx++;
+            }
+
+            if (item_pos != pos[pos_idx]) {
+                size_t tempP = pos[pos_idx];
+                pos[pos_idx] = item_pos;
+                item_pos = tempP;
+
+                Color tempC = c[pos_idx];
+                c[pos_idx] = item_color;
+                item_color = tempC;
+            }
+        }
+    }
+
+    return NULL;
+}
+
+static void flip(size_t* pos, Color* c, size_t idx) {
+    size_t start = 0;
+    while (start < idx) {
+        // Swap pos
+        size_t tempPos = pos[start];
+        pos[start] = pos[idx];
+        pos[idx] = tempPos;
+
+        // Swap colors
+        Color tempColor = c[start];
+        c[start] = c[idx];
+        c[idx] = tempColor;
+
+        start++;
+        idx--;
+    }
+}
+
+void* PancakeSortThread(void* st) {
+    pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
+
+    Shs* shs = (Shs*)st;
+    if (!shs)
+        return NULL;
+
+    size_t n = shs->img.width * shs->img.height;
+    size_t* pos = shs->positions;
+    Color* c = shs->colors;
+
+    if (n < 2)
+        return NULL;
+
+    // Réduit progressivement la taille du sous-tableau non trié
+    for (size_t curr_size = n; curr_size > 1; curr_size--) {
+        // 1. Recherche de l'élément maximal dans pos[0..curr_size-1]
+        size_t max_idx = 0;
+        for (size_t i = 1; i < curr_size; i++) {
+            if (pos[i] > pos[max_idx]) {
+                max_idx = i;
+            }
+        }
+
+        // Si le max n'est pas déjà à sa position finale
+        if (max_idx != curr_size - 1) {
+            // 2. Retourne le sous-tableau jusqu'au max pour amener le max en position 0
+            if (max_idx != 0) {
+                flip(pos, c, max_idx);
+            }
+
+            // 3. Retourne tout le sous-tableau non trié pour amener le max à la fin (curr_size - 1)
+            flip(pos, c, curr_size - 1);
+        }
+    }
+
     return NULL;
 }

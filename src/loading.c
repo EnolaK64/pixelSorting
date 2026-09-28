@@ -1,34 +1,35 @@
 #include "../include/loading.h"
 
-Shs initShuffleStructFromImage(const char* path) {
+Shs initShuffleStructFromPath(const char* path) {
     Image img;
     img = LoadImage(path);
-    // ImageRotate(&img, 180);
 
-    TraceLog(LOG_DEBUG, "shuffling");
-    float ratio = img.height / (float)img.width;
-    ImageResize(&img, 500, 500 * ratio);
     Color* colors = LoadImageColors(img);
+    size_t* positions = initPositions(img);
 
-    TraceLog(LOG_DEBUG, "Init positions");
-    size_t* position = malloc(sizeof(size_t) * img.height * img.width);
+    return (Shs){colors, .positions = positions, .img = img, .n = img.width * img.height, .step = 0};
+}
 
-    if (position == NULL) {
+Shs initShuffleStructFromImage(Image img) {
+    Color* colors = LoadImageColors(img);
+    size_t* positions = initPositions(img);
+
+    return (Shs){.colors = colors, .positions = positions, .img = img, .n = img.width * img.height, .step = 0};
+}
+
+size_t* initPositions(Image img) {
+    size_t n = img.width * img.height;
+    size_t* positions = MemAlloc(sizeof(size_t) * n);
+
+    if (positions == NULL) {
         exit(EXIT_FAILURE);
     }
 
     TraceLog(LOG_DEBUG, "Loading positions");
-    size_t nbPos = 0;
-    for (size_t i = 0; i < (size_t)img.width * img.height; i++) {
-        if (!ColorIsEqual(colors[i], colors[i - 1])) {
-            nbPos++;
-            position[i] = nbPos;
-        } else {
-            position[i] = nbPos;
-        }
+    for (size_t i = 0; i < n; i++) {
+        positions[i] = i;
     }
-
-    return (Shs){colors, position, img, .step = 0};
+    return positions;
 }
 
 void deinitShuffleStruct(Shs* shs) {
