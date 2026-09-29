@@ -53,6 +53,7 @@ void* CombSortThread(void* st);
 void* BitonicSortThread(void* st);
 void* CycleSortThread(void* st);
 void* PancakeSortThread(void* st);
+void* ShuffleSortThread(void* st);
 
 void* QuickSortThread(void* st);
 void quickSortRec(size_t* pos, Color* c, size_t n, size_t* step);

@@ -24,5 +24,6 @@ typedef struct ShuffleStruct {
     X(Cocktail)  \
     X(OddEven)   \
     X(Cycle)     \
+    X(Shuffle)   \
     X(Pancake)   \
     X(Comb)
