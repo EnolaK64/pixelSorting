@@ -98,8 +98,14 @@ ImagePicker initImagePicker(char* dirPath) {
 
         if (isImageFile(filePath)) {
             Image img = LoadImage(filePath);
+
             if (IsImageValid(img)) {
                 TraceLog(LOG_INFO, "Loaded image: %s", filePath);
+
+                Rectangle imgMaxBounds = {0, 0, 1280, 720};
+                Rectangle currenctBounds = {0, 0, img.width, img.height};
+                Rectangle finalBounds = fitBounds(currenctBounds, imgMaxBounds);
+                ImageResize(&img, finalBounds.width, finalBounds.height);
 
                 imageList[imageCount] = img;
                 imageNameList[imageCount] = GetFileName(filePath);

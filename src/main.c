@@ -11,6 +11,7 @@ int main(int argc, char** argv) {
 
     // displayChoicesGUI();
     Shs shs;
+    shs.n = 0;
     Rectangle imageBounds;
     Rectangle guiBounds = {0, 0, 600, 400};
     Rectangle gridBounds = {0, 0, guiBounds.width, guiBounds.height};
@@ -19,7 +20,8 @@ int main(int argc, char** argv) {
 
     InitWindow(guiBounds.width, guiBounds.height, "raylib example - sorting pixels");
 
-    int screenMiddleX = GetMonitorWidth(GetCurrentMonitor()) / 2, screenMiddleY = GetMonitorHeight(GetCurrentMonitor()) / 2;
+    int monitor = 0;
+    int screenMiddleX = GetMonitorWidth(monitor) / 2, screenMiddleY = GetMonitorHeight(monitor) / 2;
 
     ImagePicker imgPicker = initImagePicker("./assets");
 
@@ -47,6 +49,9 @@ int main(int argc, char** argv) {
             case I_IMAGE_PICKER:
                 pickedImage = displayImagePicker(guiWindow, imgPicker);
                 if (pickedImage > -1) {
+                    if (shs.n > 0) {
+                        deinitShuffleStruct(&shs);
+                    }
                     shs = initShuffleStructFromImage(imgPicker.previewImages[pickedImage]);
                     // GuiLock();
                     imageBounds.width = shs.img.width;
