@@ -12,9 +12,10 @@ Shs initShuffleStructFromPath(const char* path) {
 
 Shs initShuffleStructFromImage(Image img) {
     Color* colors = LoadImageColors(img);
+    Image newImage = ImageCopy(img);
     size_t* positions = initPositions(img);
 
-    return (Shs){.colors = colors, .positions = positions, .img = img, .n = img.width * img.height, .step = 0};
+    return (Shs){.colors = colors, .positions = positions, .img = newImage, .n = img.width * img.height, .step = 0};
 }
 
 size_t* initPositions(Image img) {
@@ -36,5 +37,7 @@ void deinitShuffleStruct(Shs* shs) {
     UnloadImageColors(shs->colors);
     UnloadImage(shs->img);
     free(shs->positions);
+    shs->n = 0;
+    shs->step = 0;
     shs->positions = NULL;
 }
