@@ -1019,14 +1019,13 @@ void* PancakeSortThread(void* st) {
 }
 
 void* ShuffleSortThread(void* st) {
-    pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, NULL);
     Shs* shs = (Shs*)st;
     int n = shs->n;
     size_t* pos = shs->positions;
     Color* c = shs->colors;
 
     int sorted = 0;
-    while (!sorted) {
+    while (sorted) {
         sorted = 1;
         for (int i = 0; i < n; i++) {
             if (!(pos[i] == i)) {
