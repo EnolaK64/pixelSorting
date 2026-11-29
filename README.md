@@ -43,3 +43,11 @@ To add images you have to put them in a directory named assets located at the sa
 # TODO
 
 - Make code portable
+
+# License
+
+This project is licensed under the MIT License, see [LICENSE](LICENSE).
+
+It uses [raylib](https://github.com/raysan5/raylib) by Ramon Santamaria
+(@raysan5), licensed under the zlib/libpng license.
+See [THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES).
