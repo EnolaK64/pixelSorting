@@ -10,7 +10,7 @@ This program only work on linux for now
 
 First install the required packages
 
-##### For Debian/Ubuntu
+For Debian/Ubuntu
 
 ```bash
 sudo apt install build-essentials
